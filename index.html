@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precificação de carteira de carnê</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sóbrio, de mesa de análise de crédito — conclusão primeiro, números grandes, tabelas impecáveis.
+   IDEA: um parecer técnico que se monta sozinho a partir da planilha da carteira.
+   PICTURE: a faixa azul-marinho com a recuperação e o preço sugerido, seguida do dashboard.
+   COLOUR and TYPE: cores da Conjecto (marinho, azul, âmbar), Space Grotesk nos títulos, Inter no texto.
+   LAYOUT: coluna única até 1240px; envio e premissas no topo, resultados em abas logo abaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#F5F3EE,#0F1A27);--card:light-dark(#FFFFFF,#16263A);--ink:light-dark(#16222F,#E9EEF3);--mute:light-dark(#556270,#9FB0C0);--line:light-dark(#D5DCE3,#2A3D55);--navy:#13263D;--blue:light-dark(#2F6FB5,#6FA3DD);--sun:#F2A93B;--teal:#3A8FA0;--lime:#9DBE3B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,select{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#F2EEE6}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.top h1{font-size:clamp(32px,4.4vw,48px);color:#F2EEE6}
+.top p{color:#C9D3DD;margin:12px 0 0;max-width:60ch}
+.flow{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.flow li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;background:#1D3654;border-radius:10px;padding:10px 12px;font-size:14px;color:#E9EEF3}
+.flow b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sun);color:var(--navy);font-family:'Space Grotesk';font-size:15px}
+@media(max-width:760px){.top .wrap{grid-template-columns:1fr}}
+</style>
+<header class="top band">
+  <div class="wrap">
+    <div>
+      <h1>Precificação de carteira de carnê pelo score de regras</h1>
+      <p>Envie a planilha da carteira. A análise roda neste navegador, sem enviar os dados a nenhum servidor. Além do score de regras, aplica os modelos já treinados nas bases de cartão e de veículos e gera as quatro saídas do parecer.</p>
+    </div>
+    <ol class="flow">
+      <li><b>1</b>Relatório de uma página com a logo da Mendes &amp; Cunha (PDF)</li>
+      <li><b>2</b>Planilha de simulação com a aba de títulos (XLSX)</li>
+      <li><b>3</b>Apresentação dos resultados (PPTX)</li>
+      <li><b>4</b>Dashboard da análise descritiva (aqui e em HTML)</li>
+    </ol>
+  </div>
+</header>
+
+<style>
+.inp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:28px;display:grid;gap:12px;place-content:center;text-align:center;min-height:240px;cursor:pointer}
+.drop.over{border-color:var(--blue);background:light-dark(#EEF4FB,#1B3150)}
+.drop h2{font-size:22px}.drop small{color:var(--mute)}
+.drop .file{font-weight:600;color:var(--blue);overflow-wrap:anywhere}
+.par{background:var(--card);border-radius:16px;padding:20px;display:grid;gap:12px}
+.par h2{font-size:18px}
+.par .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.par label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.par input{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.par .full{grid-column:1/-1}
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status{font-size:14px;color:var(--mute)}.status.err{color:#C0392B;font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:1 1 160px}.bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .3s}
+.req{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.inp{grid-template-columns:1fr}.par .g{grid-template-columns:1fr}}
+</style>
+<section class="band" id="entrada">
+  <div class="wrap inp">
+    <label class="drop" id="drop" for="arq">
+      <h2>Arraste a planilha da carteira aqui</h2>
+      <span>ou clique para escolher um arquivo .xlsx, .xls ou .csv</span>
+      <span class="file" id="fname"></span>
+      <small>Uma linha por parcela vencida, no layout da Base 3: NASCIMENTO, DATA VENDA, VENCIMENTO, VALOR, QTD PAGAS, N_PRESTACAO, TOTAL COMPRA, VR PARCELA, QTD PARCELADO e RAMO são obrigatórias; RENDA, SEXO, CEP, RUA, ESTADO, CIDADELOJA e TIPO PESSOA melhoram o resultado.</small>
+      <input type="file" id="arq" accept=".xlsx,.xls,.csv" hidden>
+    </label>
+    <form class="par" id="par">
+      <h2>Premissas</h2>
+      <div class="g">
+        <label class="full">Nome da carteira<input id="p_nome" value="Carteira de carnê"></label>
+        <label>Data-base (vazio = último vencimento)<input id="p_db" type="date"></label>
+        <label>Oferta em análise (R$, opcional)<input id="p_of" inputmode="decimal" placeholder="ex.: 60000"></label>
+        <label>Impostos e agravos (% da recuperação)<input id="p_imp" inputmode="decimal" value="3,65"></label>
+        <label>Custos operacionais (% da recuperação)<input id="p_cus" inputmode="decimal" value="84,44"></label>
+        <label>IR e CSLL (% do LAIR)<input id="p_ir" inputmode="decimal" value="10,88"></label>
+        <label>Retornos esperados (%)<input id="p_ret" value="5; 10; 15"></label>
+      </div>
+      <div class="go">
+        <button class="btn pri" id="run" type="submit" disabled>Gerar análise</button>
+        <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+      </div>
+      <div class="status" id="status" role="status">Escolha a planilha para começar. Os custos vêm da DRE de referência.</div>
+    </form>
+  </div>
+</section>
+
+<style>
+.res{display:none}.res.on{display:block}
+.dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.dl button{display:grid;gap:2px;text-align:left;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:72px}
+.dl button b{font-family:'Space Grotesk';font-size:17px}.dl button span{font-size:13px;color:var(--mute)}
+.dl button:hover{border-color:var(--blue)}.dl button:disabled{opacity:.55;cursor:progress}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:8px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--sun)}
+.rep-box{background:light-dark(#E4E1DA,#0B1520);border-radius:16px;padding:20px;overflow:hidden}
+.rep-scale{transform-origin:top left}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:760px){.dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band res" id="res">
+  <div class="wrap">
+    <div class="dl" id="dl">
+      <button data-out="pdf"><b>Relatório (PDF)</b><span>Uma página, logo Mendes &amp; Cunha</span></button>
+      <button data-out="xlsx"><b>Planilha (XLSX)</b><span>Simulação, faixas, prazo e títulos</span></button>
+      <button data-out="pptx"><b>Apresentação (PPTX)</b><span>Resultados em 11 slides</span></button>
+      <button data-out="html"><b>Dashboard (HTML)</b><span>Análise descritiva para abrir offline</span></button>
+    </div>
+    <div class="status" id="dlstatus" role="status"></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="dash">Dashboard</button>
+      <button role="tab" aria-selected="false" data-tab="rep">Relatório de uma página</button>
+    </div>
+    <div id="tab-dash"></div>
+    <div id="tab-rep" hidden>
+      <div class="rep-box"><div id="repHolder"></div></div>
+      <p class="note">Prévia do PDF em tamanho A4. O arquivo baixado tem a mesma página.</p>
+    </div>
+  </div>
+</section>
+
+<script src="engine.js"></script>
+<script src="assets.js"></script>
+<script src="models.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="app.js"></script>
+<script src="outputs.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+Precificação de carteira de carnê — aplicação web estática
+Conjecto Analytics
+
+O que é
+  Uma página HTML com JavaScript que roda inteira no navegador. Não tem servidor,
+  banco de dados nem chamadas externas com os dados: a planilha enviada é lida e
+  processada na máquina de quem usa. Os modelos de cartão e de veículos já estão
+  embutidos (models.js).
+
+Como publicar (qualquer servidor de arquivos estáticos)
+  Copie a pasta inteira, mantendo a estrutura, e aponte para index.html.
+  Exemplos: GitHub Pages, Netlify, Vercel, Cloudflare Pages, Amazon S3 com site
+  estático, Azure Static Web Apps, ou o IIS/Apache/Nginx da empresa.
+
+Como usar sem publicar
+  Abra index.html direto no Chrome ou no Edge (duplo clique). Tudo funciona
+  localmente, inclusive os quatro downloads.
+
+Arquivos
+  index.html   página
+  app.js       tela, dashboard e relatório
+  engine.js    score de regras, recuperação, prazo, preço pela DRE e aplicação dos modelos
+  models.js    modelos treinados (cartão e veículos), em JSON
+  outputs.js   geração do PDF, XLSX, PPTX e HTML
+  assets.js    logos (Mendes & Cunha e Conjecto) e ilustração
+  lib/         bibliotecas de terceiros (SheetJS, ExcelJS, PptxGenJS, jsPDF, html2canvas)
+
+Dependência externa
+  Só as fontes Inter e Space Grotesk, do Google Fonts. Sem internet, o navegador
+  usa uma fonte parecida e o resto funciona igual.
