@@ -297,7 +297,124 @@ async function makePPTX(c) {
   return await zout.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 }
 
-const MAKERS = { pdf: ['Relatório', 'pdf', makePDF], xlsx: ['Simulação', 'xlsx', makeXLSX], pptx: ['Apresentação', 'pptx', makePPTX], html: ['Dashboard', 'html', async c => makeHTML(c)] };
+
+/* ---------- 5. DRE da aquisição (modelo de referência) ---------- */
+const DRE_REF = [['(+)', '010', 'Carteira - Estimativa de recebimentos', 1, 'base'], ['(-)', '020.01', 'Impostos previstos faturados', .0365, 'imp'], ['(-)', '020.02', 'Outros impostos', 0, 'imp'],
+  ['(-)', '040.03.01.01', 'Salários', .2516, 'pes'], ['(-)', '040.03.01.02', 'Férias', .0212, 'pes'], ['(-)', '040.03.01.03', 'Impostos (pessoal)', .2134, 'pes'], ['(-)', '040.03.01.18', 'Outros custos com pessoal', 0, 'pes'],
+  ['(-)', '040.03.02.03', 'Aluguéis de bens imóveis', .0283, 'out'], ['(-)', '040.03.02.04', 'Aluguéis de bens móveis', .0065, 'out'], ['(-)', '040.03.02.05', 'Taxa de condomínio', .0012, 'out'],
+  ['(-)', '040.03.02.10', 'Manutenção de informática e telefonia', .0099, 'out'], ['(-)', '040.03.02.11', 'Depreciação e amortização', .0058, 'out'], ['(-)', '040.03.02.15', 'Energia', .0109, 'out'],
+  ['(-)', '040.03.02.16', 'Serviços de comunicação', .0582, 'out'], ['(-)', '040.03.02.17', 'Correios e postagens', .0014, 'out'], ['(-)', '040.03.02.19', 'Diligências', .0039, 'out'],
+  ['(-)', '040.03.02.24', 'SMS', .0492, 'out'], ['(-)', '040.03.02.33', 'Serviços de assessorias', .0035, 'out'], ['(-)', '040.03.03', 'Outros custos', .1794, 'oc']];
+async function makeDRE(c) {
+  await need('lib/exceljs.min.js');
+  const { A, P, meta } = c;
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Conjecto Analytics'; wb.created = new Date(); wb.calcProperties = { fullCalcOnLoad: true };
+  const FONT = { name: 'Arial', size: 10 }, BLUE = { ...FONT, color: { argb: 'FF0000FF' } }, GREEN = { ...FONT, color: { argb: 'FF008000' } }, BOLD = { ...FONT, bold: true }, ITAL = { ...FONT, italic: true, color: { argb: 'FF666666' } };
+  const HF = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF13263D' } }, HFONT = { ...FONT, bold: true, color: { argb: 'FFFFFFFF' } }, YEL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+  const SUB = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE9EEF3' } };
+  const M = '#,##0.00;(#,##0.00);-', M0 = '#,##0;(#,##0);-', PC = '0.00%', PC1 = '0.0%';
+  const put = (ws, a, v, f, font, fill) => { const x = ws.getCell(a); x.value = v; if (f) x.numFmt = f; x.font = font || FONT; if (fill) x.fill = fill; return x; };
+  const F = (f, r) => ({ formula: f.replace(/^=/, ''), result: r });
+  const hdr = (ws, row, cells) => cells.forEach(([col, v]) => { const x = ws.getCell(col + row); x.value = v; x.font = HFONT; x.fill = HF; x.alignment = { wrapText: true, vertical: 'middle' }; });
+  const D = wb.addWorksheet('DRE', { views: [{ state: 'frozen', ySplit: 11, xSplit: 3 }] });
+  const R = wb.addWorksheet('DRE Referência');
+  // ---- percentuais da referência, ajustados às premissas do app
+  const sc = P.custos / 0.8444;
+  const pct = DRE_REF.map(([s, conta, desc, p, g]) => g === 'base' ? 1 : conta === '020.01' ? P.imp : g === 'imp' ? 0 : p * sc);
+  put(R, 'A1', 'DRE de referência — estrutura percentual sobre a recuperação', null, { name: 'Arial', size: 13, bold: true });
+  put(R, 'A2', `Fonte: DRE_AR_Preenchido_20251217 (Mendes e Cunha Sociedade de Advogados). Custos ajustados às premissas da aplicação: impostos ${fP(P.imp, 2)}, custos operacionais ${fP(P.custos, 2)}, IR/CSLL ${fP(P.ir, 2)} do LAIR.`, null, ITAL);
+  hdr(R, 4, [['A', 'Sinal'], ['B', 'Conta'], ['C', 'Descrição'], ['D', '% da recuperação']]);
+  DRE_REF.forEach(([s, conta, desc], i) => { const r = 5 + i; put(R, 'A' + r, s); put(R, 'B' + r, conta); put(R, 'C' + r, desc); put(R, 'D' + r, pct[i], '0.00%', BLUE); });
+  const irRow = 5 + DRE_REF.length;
+  put(R, 'B' + irRow, 'IR/CSLL'); put(R, 'C' + irRow, 'Alíquota de IR e CSLL sobre o LAIR'); put(R, 'D' + irRow, P.ir, '0.00%', BLUE);
+  [8, 14, 40, 16].forEach((w, i) => R.getColumn(i + 1).width = w);
+  const ref = i => `'DRE Referência'!$D$${5 + i}`;
+  // ---- premissas
+  const p10 = P.ret.find(x => x.r === P.r10) || P.ret[0];
+  const priceS = +p10.sem.toFixed(2), priceD = P.of ? P.of.oferta : 0;
+  put(D, 'A1', 'DRE projetada — aquisição da carteira ' + meta.nome, null, { name: 'Arial', size: 13, bold: true });
+  put(D, 'A2', 'Mesma estrutura da DRE de referência, aplicada à recuperação projetada pelo score de regras e aos preços de aquisição. Azul = premissa editável; verde = valor coletado do modelo.', null, ITAL);
+  hdr(D, 4, [['A', 'Premissas'], ['B', ''], ['C', ''], ['D', 'Valor'], ['E', `Recuperação mínima para o retorno-alvo (R$)`]]);
+  D.getRow(4).height = 30;
+  put(D, 'A5', 'Valor de face da carteira (R$)'); put(D, 'D5', +A.face.toFixed(2), M, GREEN);
+  put(D, 'A6', 'Preço de aquisição sugerido (R$)'); put(D, 'D6', priceS, M, GREEN);
+  put(D, 'A7', 'Preço de aquisição em definição (R$)'); put(D, 'D7', priceD || null, M, BLUE, YEL);
+  put(D, 'A8', 'Retorno-alvo sobre o valor pago'); put(D, 'D8', P.r10, PC1, BLUE, YEL);
+  put(D, 'G6', '← preço para o retorno-alvo pelo score de regras, calculado na aplicação', null, ITAL);
+  put(D, 'G7', '← digite o preço que está sendo negociado', null, ITAL);
+  // ---- cabeçalho do cenário
+  put(D, 'A10', 'Cenário de recuperação', null, BOLD);
+  hdr(D, 11, [['A', 'Sinal'], ['B', 'Conta'], ['C', 'Descrição'], ['D', '% da recuperação'], ['E', 'Ao preço sugerido (D6)'], ['F', 'Ao preço em definição (D7)']]);
+  D.getRow(11).height = 30;
+  put(D, 'C12', 'Recuperação projetada — score de regras (R$)', null, BOLD); put(D, 'E12', +A.R.toFixed(2), M, GREEN); put(D, 'F12', F('=E12', A.R), M);
+  put(D, 'G12', '← valor coletado do modelo (aplicação)', null, ITAL);
+  put(D, 'C13', '% do valor de face'); put(D, 'E13', F('=IF($D$5=0,0,E12/$D$5)', A.R / A.face), PC); put(D, 'F13', F('=IF($D$5=0,0,F12/$D$5)', A.R / A.face), PC);
+  // ---- linhas da DRE
+  let r = 15; const row = {};
+  const line = (sig, conta, desc, dF, eF, val, bold, fill) => {
+    put(D, 'A' + r, sig, null, bold ? BOLD : FONT, fill); put(D, 'B' + r, conta, null, bold ? BOLD : FONT, fill); put(D, 'C' + r, desc, null, bold ? BOLD : FONT, fill);
+    if (dF != null) put(D, 'D' + r, typeof dF === 'string' ? F(dF, val.d) : dF, PC, bold ? BOLD : FONT, fill); else put(D, 'D' + r, null, null, FONT, fill);
+    ['E', 'F'].forEach((col, j) => put(D, col + r, F(eF(col), val[col]), M0, bold ? BOLD : FONT, fill));
+    row[conta] = r; return r++;
+  };
+  const Rv = A.R, val = (p, eE, eF) => ({ d: p, E: eE, F: eF === undefined ? eE : eF });
+  line('(+)', '010', DRE_REF[0][2], `=${ref(0)}`, col => `=${col}$12`, val(1, Rv), true);
+  const i1 = line('(-)', '020.01', DRE_REF[1][2], `=${ref(1)}`, col => `=$D${r}*${col}$${row['010']}`, val(pct[1], pct[1] * Rv));
+  const i2 = line('(-)', '020.02', DRE_REF[2][2], `=${ref(2)}`, col => `=$D${r}*${col}$${row['010']}`, val(0, 0));
+  const ag = line('(-)', '020', 'Agravos financeiros s/ recuperação', `=D${i1}+D${i2}`, col => `=${col}${i1}+${col}${i2}`, val(pct[1], pct[1] * Rv), true, SUB);
+  const base = line('(=)', '030', 'Base recuperável com dedução de agravos', `=D${row['010']}-D${ag}`, col => `=${col}${row['010']}-${col}${ag}`, val(1 - pct[1], (1 - pct[1]) * Rv), true, SUB);
+  const grp = (g, from) => { const rows = []; DRE_REF.forEach((d, i) => { if (d[4] === g) rows.push(line(d[0], d[1], d[2], `=${ref(i)}`, col => `=$D${r}*${col}$${row['010']}`, val(pct[i], pct[i] * Rv))); }); return rows; };
+  const sumP = g => DRE_REF.reduce((a, d, i) => a + (d[4] === g ? pct[i] : 0), 0);
+  const pes = grp('pes'); const pesT = line('(=)', '040.03.01', 'Custos operacionais com pessoal', `=SUM(D${pes[0]}:D${pes[pes.length - 1]})`, col => `=SUM(${col}${pes[0]}:${col}${pes[pes.length - 1]})`, val(sumP('pes'), sumP('pes') * Rv), true, SUB);
+  const out = grp('out'); const outT = line('(=)', '040.03.02', 'Outros custos operacionais', `=SUM(D${out[0]}:D${out[out.length - 1]})`, col => `=SUM(${col}${out[0]}:${col}${out[out.length - 1]})`, val(sumP('out'), sumP('out') * Rv), true, SUB);
+  const oc = grp('oc')[0];
+  const cust = line('(-)', '040', 'Custos operacionais com base recuperável', `=D${pesT}+D${outT}+D${oc}`, col => `=${col}${pesT}+${col}${outT}+${col}${oc}`, val(P.custos, P.custos * Rv), true, SUB);
+  const lairP = 1 - P.imp - P.custos, lair = lairP * Rv;
+  const l60 = line('(=)', '060', 'LAIR antes da aquisição (030 − 040)', `=D${base}-D${cust}`, col => `=${col}${base}-${col}${cust}`, val(lairP, lair), true, SUB);
+  const l65 = line('(-)', '065', 'Custo de aquisição da carteira (preço pago)', null, col => col === 'E' ? '=$D$6' : '=$D$7', val(null, priceS, priceD));
+  put(D, 'G' + l65, '← preço coletado da premissa (D6 e D7)', null, ITAL);
+  const l70 = line('(=)', '070', 'Resultado antes de IR e CSLL (060 − 065)', null, col => `=${col}${l60}-${col}${l65}`, val(null, lair - priceS, lair - priceD), true, SUB);
+  const irv = Math.max(0, lair) * P.ir;
+  const l80 = line('(-)', '080', `IR e CSLL (${fP(P.ir, 2)} do LAIR, como na referência)`, `=D${l60}*'DRE Referência'!$D$${irRow}`, col => `=MAX(0,${col}${l60})*'DRE Referência'!$D$${irRow}`, val(lairP * P.ir, irv));
+  const l90 = line('(=)', '090', 'Lucro líquido da operação (070 − 080)', null, col => `=${col}${l70}-${col}${l80}`, val(null, lair - priceS - irv, lair - priceD - irv), true, SUB);
+  // ---- recuperação mínima (coluna E das premissas)
+  const kF = `($D$${l60}-$D$${l80})`, k = lairP * (1 - P.ir);
+  put(D, 'E6', F(`=IF(${kF}<=0,0,$D$6*(1+$D$8)/${kF})`, priceS * (1 + P.r10) / k), M, BOLD);
+  put(D, 'E7', F(`=IF(OR($D$7=0,${kF}<=0),0,$D$7*(1+$D$8)/${kF})`, priceD ? priceD * (1 + P.r10) / k : 0), M, BOLD);
+  put(D, 'E5', F(`=IF($D$5=0,0,E6/$D$5)`, priceS * (1 + P.r10) / k / A.face), PC, ITAL); put(D, 'F5', '← mínima ao preço sugerido, em % da face', null, ITAL);
+  // ---- indicadores
+  r += 1; put(D, 'C' + r, 'Indicadores', null, BOLD); hdr(D, r, [['D', ''], ['E', 'Ao preço sugerido'], ['F', 'Ao preço em definição']]); r++;
+  const ind = (label, eF, vE, vF, f) => { put(D, 'C' + r, label); put(D, 'E' + r, F(eF('E', '$D$6'), vE), f); put(D, 'F' + r, F(eF('F', '$D$7'), vF), f); r++; };
+  const lucE = lair - priceS - irv, lucF = lair - priceD - irv;
+  ind('Rentabilidade sobre o valor pago', (col, pr) => `=IF(${pr}=0,0,${col}${l90}/${pr})`, priceS ? lucE / priceS : 0, priceD ? lucF / priceD : 0, PC1);
+  ind('Margem líquida sobre a recuperação', col => `=IF(${col}${row['010']}=0,0,${col}${l90}/${col}${row['010']})`, lucE / Rv, lucF / Rv, PC1);
+  ind('Preço que zera o lucro (R$)', col => `=${col}${l60}-${col}${l80}`, lair - irv, lair - irv, M0);
+  ind('Preço máximo para o retorno-alvo (R$)', col => `=(${col}${l60}-${col}${l80})/(1+$D$8)`, (lair - irv) / (1 + P.r10), (lair - irv) / (1 + P.r10), M0);
+  ind('Recuperação mínima para o retorno-alvo (R$)', (col, pr) => `=IF(${kF}<=0,0,${pr}*(1+$D$8)/${kF})`, priceS * (1 + P.r10) / k, priceD * (1 + P.r10) / k, M0);
+  // ---- intervalo por margem
+  r += 1; put(D, 'C' + r, 'Intervalo sugerido para compra — margem líquida sobre o valor recuperado', null, BOLD); r++;
+  hdr(D, r, [['C', 'Margem líquida-alvo s/ recuperação'], ['D', 'Margem (editável)'], ['E', 'Preço de compra (R$)']]); r++;
+  const ir0 = r;
+  [['Teto do intervalo', .05], ['Meio do intervalo', .08], ['Piso do intervalo', .10]].forEach(([lb, m]) => { put(D, 'C' + r, lb); put(D, 'D' + r, m, PC1, BLUE, YEL);
+    put(D, 'E' + r, F(`=MAX(0,E${l60}-E${l80}-D${r}*E${row['010']})`, Math.max(0, lair - irv - m * Rv)), M0, BOLD); r++; });
+  put(D, 'C' + r, 'Teto em % do valor de face'); put(D, 'E' + r, F(`=IF($D$5=0,0,E${ir0}/$D$5)`, Math.max(0, lair - irv - .05 * Rv) / A.face), PC); r++;
+  put(D, 'C' + r, 'Preço = (LAIR − IR/CSLL) − margem × recuperação.', null, ITAL); r += 2;
+  // ---- outras estimativas e notas
+  if (c.S && c.S.length > 1) {
+    put(D, 'C' + r, 'Outras estimativas de recuperação (para trocar em E12, se quiser)', null, BOLD); r++;
+    hdr(D, r, [['C', 'Modelo'], ['D', '% da face'], ['E', 'Recuperação (R$)']]); r++;
+    c.S.forEach(s => { put(D, 'C' + r, s.nome); put(D, 'D' + r, s.R / A.face, PC); put(D, 'E' + r, +s.R.toFixed(2), M0, GREEN); r++; }); r++;
+  }
+  ['Notas', '• Recuperação: score de regras aplicado aos dados da própria carteira (taxa de pagamento em atraso por faixa), como no parecer.',
+    `• Preço sugerido: preço para ${fP(P.r10, 0)} de retorno sobre o valor pago, sem desconto do prazo de recebimento.`,
+    '• IR e CSLL seguem a convenção da referência (sobre o LAIR antes da aquisição). Custos proporcionais à recuperação.',
+    `• Gerado em ${meta.hoje} a partir de ${meta.arquivo}.`].forEach((t, i) => put(D, 'A' + (r + i), t, null, i ? { ...FONT, color: { argb: 'FF444444' } } : BOLD));
+  [7, 14, 44, 16, 22, 22, 50].forEach((w, i) => D.getColumn(i + 1).width = w);
+  const buf = await wb.xlsx.writeBuffer();
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+const MAKERS = { dre: ['DRE', 'xlsx', makeDRE], pdf: ['Relatório', 'pdf', makePDF], xlsx: ['Simulação', 'xlsx', makeXLSX], pptx: ['Apresentação', 'pptx', makePPTX], html: ['Dashboard', 'html', async c => makeHTML(c)] };
 document.querySelectorAll('#dl button').forEach(b => b.addEventListener('click', async () => {
   const c = window.CTX; if (!c) return;
   const [nm, ext, fn] = MAKERS[b.dataset.out];
@@ -310,5 +427,5 @@ document.querySelectorAll('#dl button').forEach(b => b.addEventListener('click',
   } catch (e) { console.error(e); say('Não foi possível gerar o arquivo: ' + (e.message || e), true); }
   b.disabled = false;
 }));
-window.OUT = { makePDF, makeXLSX, makePPTX, makeHTML };
+window.OUT = { makePDF, makeXLSX, makePPTX, makeHTML, makeDRE };
 }

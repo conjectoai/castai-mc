@@ -21,7 +21,7 @@ Arquivos
   app.js       tela, dashboard e relatório
   engine.js    score de regras, recuperação, prazo, preço pela DRE e aplicação dos modelos
   models.js    modelos treinados (cartão e veículos), em JSON
-  outputs.js   geração do PDF, XLSX, PPTX e HTML
+  outputs.js   geração do PDF, das planilhas de simulação e DRE (XLSX), do PPTX e do HTML
   assets.js    logos (Mendes & Cunha e Conjecto) e ilustração
   lib/         bibliotecas de terceiros (SheetJS, ExcelJS, PptxGenJS, jsPDF, html2canvas)
 
