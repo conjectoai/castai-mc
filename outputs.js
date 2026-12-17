@@ -285,6 +285,21 @@ async function makePPTX(c) {
     t(s, i ? fP(x.preco / A.face, 2) + ' da face' : 'prazo observado', { x: xx + 0.25, y: 3.75, w: 2.3, h: 0.4, fontSize: 12, color: i === 0 ? X.light : X.muted }); });
   if (P.of) t(s, `Oferta em análise de ${fM(P.of.oferta)}: resultado de ${P.of.resultado < 0 ? '−' : ''}${fM(Math.abs(P.of.resultado))}. Para ${fP(P.r10, 0)} de retorno seria preciso recuperar ${fM(P.of.recNec)} (${fP(P.of.recNec / A.face)} da face).`, { x: L, y: 4.7, w: W, h: 1.0, fontSize: 18, color: X.cream });
 
+  if (c.T) {
+    const T = c.T, pbt = m => m == null ? '' : isNaN(m) ? 'não volta' : m + 'º mês';
+    s = slide('ALTERNATIVO', 'TEMPO DE RECUPERAÇÃO', isNaN(T.pb[0]) ? `Metade da recuperação chega em ${T.t50} meses` : `Ao preço sugerido, o valor pago volta no ${T.pb[0]}º mês`, 'Disponível = recuperação acumulada × ' + fP(P.k) + ' (após impostos, custos e IR), pelo perfil de recebimento observado na carteira. Sem desconto no tempo.');
+    const ser = [{ name: 'Disponível acumulado', labels: T.rows.map(x => x.mes + 'º'), values: T.rows.map(x => +mil(x.disp).toFixed(1)) },
+      { name: 'Preço sugerido', labels: T.rows.map(x => x.mes + 'º'), values: T.rows.map(() => +mil(p10.sem).toFixed(1)) }];
+    if (P.of) ser.push({ name: 'Preço em definição', labels: T.rows.map(x => x.mes + 'º'), values: T.rows.map(() => +mil(P.of.oferta).toFixed(1)) });
+    s.addChart(pres.charts.LINE, ser, chart({ x: L, y: 2.15, w: 7.6, h: 4.3, title: 'R$ mil por mês após o início da cobrança', showValue: false, valAxisHidden: false, valAxisLabelFormatCode: '#,##0',
+      valGridLine: { color: X.line, size: 0.5 }, showLegend: true, legendPos: 'b', legendFontFace: 'Inter', legendFontSize: 11, legendColor: X.muted, chartColors: [X.blue, X.sun, 'C0392B'], lineSize: 2, lineDataSymbol: 'none' }));
+    const cards = [[T.t50 + (T.t50 > 1 ? ' meses' : ' mês'), 'para receber 50% da recuperação'], [T.t90 + ' meses', 'para receber 90%'], [pbt(T.pb[0]), `volta do valor pago ao preço sugerido (${fM(p10.sem)})`]];
+    if (P.of) cards.push([pbt(T.pb[1]), `volta do valor pago a ${fM(P.of.oferta)}`]);
+    const ch = P.of ? 1.0 : 1.35;
+    cards.forEach(([v, l], i) => { const y = 2.15 + i * (ch + 0.12); const dark = i >= 2 && /não/.test(v);
+      card(s, 8.85, y, 3.59, ch, dark ? X.navy : X.white); num(s, v, { x: 9.1, y: y + 0.08, w: 3.1, h: ch * 0.48, fontSize: 24, color: dark ? X.sun : X.blue });
+      t(s, l, { x: 9.1, y: y + ch * 0.55, w: 3.1, h: ch * 0.4, fontSize: 12, color: dark ? X.light : X.muted }); });
+  }
   s = slide('CLARO', 'RESSALVAS E PRÓXIMOS PASSOS', 'O preço depende de uma taxa de janela curta');
   [['Quem quitou saiu da base', 'Contratos quitados não aparecem: a taxa tende a subestimar.'], ['Parcela nova não é dívida antiga', 'Pagar parcelas novas não garante pagar as antigas: tende a superestimar.'], ['Pesos por julgamento', 'O score não foi calibrado com desfecho observado; a ordem das faixas é o que importa.'], ['Prazo otimista', 'Conta do 1º atraso, não da compra, e só de quem voltou a pagar.']]
     .forEach(([h, p], i) => { const x = L + (i % 2) * 3.2, y = 2.2 + Math.floor(i / 2) * 2.15; card(s, x, y, 3.0, 1.95); t(s, h, { x: x + 0.22, y: y + 0.2, w: 2.6, h: 0.45, fontFace: 'Space Grotesk', bold: true, fontSize: 15, color: X.navy }); t(s, p, { x: x + 0.22, y: y + 0.7, w: 2.6, h: 1.1, fontSize: 12 }); });
@@ -391,6 +406,28 @@ async function makeDRE(c) {
   ind('Preço que zera o lucro (R$)', col => `=${col}${l60}-${col}${l80}`, lair - irv, lair - irv, M0);
   ind('Preço máximo para o retorno-alvo (R$)', col => `=(${col}${l60}-${col}${l80})/(1+$D$8)`, (lair - irv) / (1 + P.r10), (lair - irv) / (1 + P.r10), M0);
   ind('Recuperação mínima para o retorno-alvo (R$)', (col, pr) => `=IF(${kF}<=0,0,${pr}*(1+$D$8)/${kF})`, priceS * (1 + P.r10) / k, priceD * (1 + P.r10) / k, M0);
+  // ---- tempo estimado de recuperação
+  if (c.T) {
+    const T = c.T, n = T.rows.length;
+    r += 1; put(D, 'C' + r, 'Tempo estimado de recuperação (perfil de recebimento observado na carteira)', null, BOLD); r++;
+    const sumRow = r; r += 5;
+    r += 1; hdr(D, r, [['B', 'Mês'], ['C', 'Recebimento acumulado (R$)'], ['D', '% acumulado da recuperação'], ['E', 'Saldo do investimento — preço sugerido (R$)'], ['F', 'Saldo do investimento — preço em definição (R$)']]); D.getRow(r).height = 42; r++;
+    const t0 = r, t1 = r + n - 1, kE = lair - irv;
+    T.rows.forEach(x => {
+      put(D, 'B' + r, x.mes); put(D, 'D' + r, +x.acum.toFixed(6), PC1, GREEN);
+      put(D, 'C' + r, F(`=$E$12*D${r}`, x.rec), M0);
+      put(D, 'E' + r, F(`=D${r}*($E$${l60}-$E$${l80})-$D$6`, x.acum * kE - priceS), M0);
+      put(D, 'F' + r, F(`=D${r}*($F$${l60}-$F$${l80})-N($D$7)`, x.acum * kE - priceD), M0); r++; });
+    const pb = m => m == null ? '—' : isNaN(m) ? 'não volta no horizonte' : m;
+    const rowsS = [
+      ['Prazo médio de recebimento (meses)', +T.prazo.toFixed(2), '0.0'],
+      ['Meses para receber 50% da recuperação', F(`=INDEX(B${t0}:B${t1},MIN(${n},COUNTIF(D${t0}:D${t1},"<0.5")+1))`, T.t50), '0'],
+      ['Meses para receber 90% da recuperação', F(`=INDEX(B${t0}:B${t1},MIN(${n},COUNTIF(D${t0}:D${t1},"<0.9")+1))`, T.t90), '0'],
+      ['Mês em que o valor pago volta — preço sugerido', F(`=IF(E${t1}<0,"não volta no horizonte",INDEX(B${t0}:B${t1},COUNTIF(E${t0}:E${t1},"<0")+1))`, pb(T.pb[0])), '0'],
+      ['Mês em que o valor pago volta — preço em definição', F(`=IF(N($D$7)=0,"—",IF(F${t1}<0,"não volta no horizonte",INDEX(B${t0}:B${t1},COUNTIF(F${t0}:F${t1},"<0")+1)))`, pb(T.pb[1])), '0']];
+    rowsS.forEach(([l, v, f], i) => { put(D, 'C' + (sumRow + i), l); put(D, 'E' + (sumRow + i), v, f, i ? BOLD : GREEN); });
+    put(D, 'C' + r, 'Saldo do investimento = disponível acumulado (recuperação × % após custos e IR) − preço pago. Sem desconto no tempo. O prazo mede quem voltou a pagar e conta do 1º atraso: tende a ser otimista.', null, ITAL); r += 2;
+  }
   // ---- intervalo por margem
   r += 1; put(D, 'C' + r, 'Intervalo sugerido para compra — margem líquida sobre o valor recuperado', null, BOLD); r++;
   hdr(D, r, [['C', 'Margem líquida-alvo s/ recuperação'], ['D', 'Margem (editável)'], ['E', 'Preço de compra (R$)']]); r++;

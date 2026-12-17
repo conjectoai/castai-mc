@@ -10,7 +10,7 @@ Roda inteira no navegador: a planilha enviada é lida e processada na máquina d
 2. Planilha de simulação (XLSX) com a aba de títulos
 3. Apresentação dos resultados (PPTX)
 4. Dashboard da análise descritiva (na tela e em HTML)
-5. DRE da aquisição no modelo de referência (XLSX), ao preço sugerido e ao preço em definição
+5. DRE da aquisição no modelo de referência (XLSX), ao preço sugerido e ao preço em definição, com o tempo estimado de recuperação
 
 ## Como funciona
 - Score de regras (7 critérios) e recuperação por faixa medida na própria carteira

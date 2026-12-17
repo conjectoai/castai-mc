@@ -226,5 +226,12 @@
     }
     return out;
   }
-  root.Engine = { analyze, price, eda, models, scenarios, gbm, W, WLABEL, F, FAIXAS };
+  /* tempo estimado de recuperação: perfil mensal de recebimento × valor disponível após custos e IR */
+  function tempo(A, P, precos) {
+    const rows = A.lagRows.map(r => ({ mes: r.mes, peso: r.peso, acum: r.acum, rec: r.acum * A.R, disp: r.acum * P.avail }));
+    const ate = q => (rows.find(r => r.acum >= q - 1e-9) || rows[rows.length - 1]).mes;
+    const payback = p => { if (!(p > 0)) return null; const r = rows.find(x => x.disp >= p - 1e-6); return r ? r.mes : NaN; };
+    return { rows, prazo: A.prazo, t50: ate(.5), t90: ate(.9), tFim: rows[rows.length - 1].mes, payback, pb: (precos || []).map(payback) };
+  }
+  root.Engine = { analyze, price, eda, models, scenarios, gbm, tempo, W, WLABEL, F, FAIXAS };
 })(typeof window !== 'undefined' ? window : globalThis);

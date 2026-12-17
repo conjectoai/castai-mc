@@ -108,8 +108,8 @@ function reportHTML(c) {
   const ofTxt = of ? ` A ${esc(fM(of.oferta))}, este cenário dá ${of.resultado < 0 ? 'prejuízo' : 'lucro'} de ${esc(fM(Math.abs(of.resultado)))}.` : '';
   const pz = fN(A.prazo, 1);
   const s24 = P.sens.find(s => s.m === 24), s12 = P.sens.find(s => s.m === 12);
-  const box = (of && !c.M) ? `<strong style="color:#F2A93B">A ${esc(fM(of.oferta))}</strong>, ${fP(P.r10, 0)} de retorno exigiria recuperar ${esc(fM(of.recNec))} (${fP(of.recNec / A.face)} da face).`
-    : `<strong style="color:#F2A93B">Prazo otimista.</strong> A ${fP(P.r10, 0)} a.a.: 12 meses dão ${esc(fM(s12.preco))}; 24 meses, ${esc(fM(s24.preco))}.`;
+  const T = c.T, pbt = m => m == null ? '' : isNaN(m) ? 'não volta' : 'volta no ' + m + 'º mês';
+  const box = `<strong style="color:#F2A93B">Tempo de recuperação:</strong> 50% em ${T.t50} e 90% em ${T.t90} meses. O preço sugerido ${pbt(T.pb[0])}` + (of ? `; ${esc(fM(of.oferta))}, ${pbt(T.pb[1])}.` : '.');
   return `<div style="width:794px;height:1123px;box-sizing:border-box;position:relative;overflow:hidden;background:#F5F3EE;font-family:Inter,Arial,sans-serif;color:#16222F;display:flex;flex-direction:column">
   <header style="background:#13263D;padding:32px 48px 26px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
     <div style="display:flex;flex-direction:column;gap:10px;max-width:500px">
@@ -196,7 +196,9 @@ $('#par').addEventListener('submit', async e => {
     status('Aplicando os modelos treinados de cartão e de veículos…'); await tick();
     const M = window.MODELS ? Engine.models(A, MODELS, 24) : null; const S = Engine.scenarios(A, P, M); prog(.9); await tick();
     const hoje = new Date(); const meta = { nome: p.nome, arquivo: FILE.name, hoje: String(hoje.getDate()).padStart(2, '0') + '/' + String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear() };
-    window.CTX = { A, P, E, M, S, meta, p };
+    const p10 = P.ret.find(x => x.r === P.r10) || P.ret[0];
+    const T = Engine.tempo(A, P, [p10.sem, P.of ? P.of.oferta : 0]);
+    window.CTX = { A, P, E, M, S, T, meta, p };
     render(); prog(1);
     status(`Pronto: ${fN(A.T.length)} parcelas em ${fN(A.C.length)} contratos. Recuperação estimada de ${fM(A.R)}.`);
     $('#res').scrollIntoView({ behavior: 'smooth', block: 'start' });
