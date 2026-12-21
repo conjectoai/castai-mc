@@ -3,7 +3,11 @@
 Aplicação web estática da Conjecto Analytics para analisar e precificar carteiras de carnê.
 Roda inteira no navegador: a planilha enviada é lida e processada na máquina de quem usa, sem servidor.
 
-**Acesse:** https://conjectoai.github.io/castai-mc/
+**Acesse:**
+- Versão 2 (atual): https://conjectoai.github.io/castai-mc/v2/
+- Versão 1 (anterior, mantida): https://conjectoai.github.io/castai-mc/
+
+A versão 2 lê várias abas (ex.: Layout CPF e Layout CNPJ), usa a data de corte da planilha, não gera recuperação negativa quando o contrato repete o número da parcela e avisa quando a carteira não tem histórico de pagamento. Detalhes em `v2/LEIAME.txt`.
 
 ## O que gera
 1. Relatório de uma página (PDF) com a logo da Mendes & Cunha
