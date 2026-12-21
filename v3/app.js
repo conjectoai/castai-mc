@@ -116,7 +116,7 @@ function reportHTML(c) {
   <header style="background:#13263D;padding:32px 48px 26px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
     <div style="display:flex;flex-direction:column;gap:10px;max-width:500px">
       <p style="margin:0;${SG};font-weight:700;font-size:12px;letter-spacing:.18em;color:#F2A93B">PARECER TÉCNICO · ${esc(meta.nome.toUpperCase())}</p>
-      <h1 style="margin:0;${SG};font-weight:700;font-size:32px;line-height:1.12;color:#F2EEE6">Preço da carteira de carnê pelo score de regras</h1>
+      <h1 style="margin:0;${SG};font-weight:700;font-size:32px;line-height:1.12;color:#F2EEE6">Preço da carteira pelo score de regras</h1>
       <p style="margin:0;font-size:13px;line-height:1.5;color:#C9D3DD">${esc(fM(A.face))} em ${fN(k.titulos)} parcelas vencidas · ${fN(k.contratos)} contratos · data-base ${fD(A.CUT)}</p>
     </div>
     <div style="display:flex;align-items:center;padding-top:4px"><img src="${ASSETS.mc}" alt="Mendes &amp; Cunha" style="width:174px;height:43px;object-fit:contain;display:block"></div>
@@ -176,7 +176,7 @@ dz.addEventListener('drop', e => setFile(e.dataTransfer.files[0]));
 function params() {
   const pct = (id, def) => { const v = pnum($(id).value); return isFinite(v) ? v / 100 : def; };
   const rets = String($('#p_ret').value).split(/[;\s]+/).map(pnum).filter(v => isFinite(v) && v >= 0).map(v => v / 100);
-  return { nome: $('#p_nome').value.trim() || 'Carteira de carnê', db: $('#p_db').value || null,
+  return { nome: $('#p_nome').value.trim() || 'Carteira', db: $('#p_db').value || null,
     imp: pct('#p_imp', .0365), custos: pct('#p_cus', .8444), ir: pct('#p_ir', .1088),
     retornos: rets.length ? rets.slice(0, 5) : [.05, .10, .15], prazos: [6, 12, 24], oferta: pnum($('#p_of').value) || 0,
     modoTaxa: $('#p_modo').value, taxaUnica: pct('#p_unica', .13), excluir: $('#p_excl').checked,

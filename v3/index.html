@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Precificação de carteira de carnê · v3</title>
+<title>Precificação de carteira · v3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ button,input,select{font:inherit;font-size:16px}
 <header class="top band">
   <div class="wrap">
     <div>
-      <h1>Precificação de carteira de carnê pelo score de regras</h1>
+      <h1>Precificação de carteira pelo score de regras</h1>
       <p style="color:#F2A93B;font-weight:600;margin-top:8px">Versão 3 · dezembro de 2026</p><p>Envie a planilha da carteira. A análise roda neste navegador, sem enviar os dados a nenhum servidor. Além do score de regras, aplica os modelos já treinados nas bases de cartão e de veículos e gera as cinco saídas do parecer.</p>
     </div>
     <ol class="flow">
@@ -88,7 +88,7 @@ button,input,select{font:inherit;font-size:16px}
     <form class="par" id="par">
       <h2>Premissas</h2>
       <div class="g">
-        <label class="full">Nome da carteira<input id="p_nome" value="Carteira de carnê"></label>
+        <label class="full">Nome da carteira<input id="p_nome" value="Carteira"></label>
         <label>Data-base (vazio = data de corte da planilha ou último vencimento)<input id="p_db" type="date"></label>
         <label>Preço de aquisição em definição (R$, opcional)<input id="p_of" inputmode="decimal" placeholder="ex.: 120000"></label>
         <label>Impostos e agravos (% da recuperação)<input id="p_imp" inputmode="decimal" value="3,65"></label>

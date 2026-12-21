@@ -413,7 +413,7 @@ async function makeDRE(c) {
   if (c.T) {
     const T = c.T, n = T.rows.length;
     r += 1; put(D, 'C' + r, 'Tempo estimado de recuperação (perfil de recebimento observado na carteira)', null, BOLD); r++;
-    const sumRow = r; r += 5;
+    const sumRow = r; r += 1;
     r += 1; hdr(D, r, [['B', 'Mês'], ['C', 'Recebimento acumulado (R$)'], ['D', '% acumulado da recuperação'], ['E', 'Saldo do investimento — preço sugerido (R$)'], ['F', 'Saldo do investimento — preço em definição (R$)']]); D.getRow(r).height = 42; r++;
     const t0 = r, t1 = r + n - 1, kE = lair - irv;
     T.rows.forEach(x => {
@@ -423,11 +423,7 @@ async function makeDRE(c) {
       put(D, 'F' + r, F(`=D${r}*($F$${l60}-$F$${l80})-N($D$7)`, x.acum * kE - priceD), M0); r++; });
     const pb = m => m == null ? '—' : isNaN(m) ? 'não volta no horizonte' : m;
     const rowsS = [
-      ['Prazo médio de recebimento (meses)', +T.prazo.toFixed(2), '0.0'],
-      ['Meses para receber 50% da recuperação', F(`=INDEX(B${t0}:B${t1},MIN(${n},COUNTIF(D${t0}:D${t1},"<0.5")+1))`, T.t50), '0'],
-      ['Meses para receber 90% da recuperação', F(`=INDEX(B${t0}:B${t1},MIN(${n},COUNTIF(D${t0}:D${t1},"<0.9")+1))`, T.t90), '0'],
-      ['Mês em que o valor pago volta — preço sugerido', F(`=IF(E${t1}<0,"não volta no horizonte",INDEX(B${t0}:B${t1},COUNTIF(E${t0}:E${t1},"<0")+1))`, pb(T.pb[0])), '0'],
-      ['Mês em que o valor pago volta — preço em definição', F(`=IF(N($D$7)=0,"—",IF(F${t1}<0,"não volta no horizonte",INDEX(B${t0}:B${t1},COUNTIF(F${t0}:F${t1},"<0")+1)))`, pb(T.pb[1])), '0']];
+      ['Prazo médio de recebimento (meses)', +T.prazo.toFixed(2), '0.0']];
     rowsS.forEach(([l, v, f], i) => { put(D, 'C' + (sumRow + i), l); put(D, 'E' + (sumRow + i), v, f, i ? BOLD : GREEN); });
     put(D, 'C' + r, 'Saldo do investimento = disponível acumulado (recuperação × % após custos e IR) − preço pago. Sem desconto no tempo. O prazo mede quem voltou a pagar e conta do 1º atraso: tende a ser otimista.', null, ITAL); r += 2;
   }
