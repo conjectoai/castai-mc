@@ -4,10 +4,13 @@ Aplicação web estática da Conjecto Analytics para analisar e precificar carte
 Roda inteira no navegador: a planilha enviada é lida e processada na máquina de quem usa, sem servidor.
 
 **Acesse:**
-- Versão 2 (atual): https://conjectoai.github.io/castai-mc/v2/
+- Versão 3 (atual): https://conjectoai.github.io/castai-mc/v3/
+- Versão 2: https://conjectoai.github.io/castai-mc/v2/
 - Versão 1 (anterior, mantida): https://conjectoai.github.io/castai-mc/
 
 A versão 2 lê várias abas (ex.: Layout CPF e Layout CNPJ), usa a data de corte da planilha, não gera recuperação negativa quando o contrato repete o número da parcela e avisa quando a carteira não tem histórico de pagamento. Detalhes em `v2/LEIAME.txt`.
+
+A versão 3 estima a recuperação de carteiras sem histórico de pagamento com taxas de referência por faixa do score (por padrão, as medidas na Base 3), usa o perfil de prazo da Base 3 quando não há pagamentos para medir e permite excluir multas, taxas e renegociações. Detalhes em `v3/LEIAME.txt`.
 
 ## O que gera
 1. Relatório de uma página (PDF) com a logo da Mendes & Cunha
