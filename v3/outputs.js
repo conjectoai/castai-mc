@@ -174,7 +174,7 @@ async function makeXLSX(c) {
       '• Ressalva: treinado em contas com pouco atraso (90% das quitações saíram até 8 dias após o vencimento); em carteiras com atraso longo, tende a subestimar.',
       'Modelo de veículos', `• Gradient boosting com % pago, parcelas pagas e parcelas restantes do contrato. Treino: ${fN(c.M.veic.n)} contratos de veículos; AUC ${fN(c.M.veic.auc, 2)}.`,
       '• Aplicação: probabilidade de pagamento por título (aba Títulos). Recuperação = Σ probabilidade × valor do título. Não tem prazo próprio.',
-      '• Ressalva: carteira de origem e prazos de financiamento diferentes do carnê; usar como referência, não como estimativa central.']
+      '• Ressalva: carteira de origem e prazos de financiamento diferentes desta carteira; usar como referência, não como estimativa central.']
       .forEach((tx, i) => put(MD, 'A' + (q + i), tx, null, tx.startsWith('•') ? { ...FONT, color: { argb: 'FF444444' } } : BOLD));
     [8, 22, 20, 20].forEach((w, i) => MD.getColumn(i + 1).width = w);
   }

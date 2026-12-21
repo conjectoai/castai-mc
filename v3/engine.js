@@ -132,7 +132,7 @@
     const fonte = modo === 'medida' || (modo === 'auto' && !semHistorico) ? 'medida' : modo === 'auto' ? 'base3' : modo;
     const taxaDe = { medida: o => o.taxaMedida, base3: o => REF_B3.taxas[o.faixa], unica: () => opt.taxaUnica ?? 0.13, manual: o => (opt.taxasManuais || REF_B3.taxas)[o.faixa] ?? 0 }[fonte];
     for (const o of fx) { o.taxa = taxaDe(o); o.rec = o.taxa * o.saldo; }
-    const fonteTaxa = { medida: 'medida na própria carteira', base3: 'de referência: taxas por faixa medidas na Base 3 (carnê)', unica: `de referência: taxa única de ${Math.round((opt.taxaUnica ?? .13) * 1000) / 10}%`, manual: 'informada por faixa na tela' }[fonte];
+    const fonteTaxa = { medida: 'medida na própria carteira', base3: 'de referência: taxas por faixa medidas na Base 3', unica: `de referência: taxa única de ${Math.round((opt.taxaUnica ?? .13) * 1000) / 10}%`, manual: 'informada por faixa na tela' }[fonte];
     const rate = fonte === 'medida' ? fx.reduce((a, o) => a + o.vpa, 0) / Math.max(1e-9, fx.reduce((a, o) => a + o.vda, 0)) : fx.reduce((a, o) => a + o.rec, 0) / Math.max(1e-9, fx.reduce((a, o) => a + o.saldo, 0));
     const R = fx.reduce((a, o) => a + o.rec, 0), face = C.reduce((a, c) => a + c.saldo, 0);
     // prazo: meses entre o 1º atraso e cada parcela paga depois dele
